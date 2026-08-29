@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI 바이브 교학공 9월 회차: AI 에이전트를 위한 문서 관리하기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ===== RESET & BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  font-family: 'Noto Sans KR', 'Malgun Gothic', '맑은 고딕', sans-serif;
+  background: #ffffff;
+  color: #1f2937;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* ===== COLOR TOKENS =====
+   Primary: #2563eb (blue-600)
+   Accent : #d97706 (amber-600)
+   Aux    : #0891b2 (cyan-600)
+   Warn   : #dc2626 (red-600)
+   Text   : #1f2937 / #4b5563 / #9ca3af
+   Border : #e5e7eb / #cbd5e1
+   Surface: #f9fafb / #f3f4f6
+*/
+
+/* ===== SLIDE SYSTEM ===== */
+.slide-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; }
+.slide {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 4vh 6vw 8vh;
+  opacity: 0; transform: scale(0.98);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
+  background: #ffffff;
+  overflow: hidden;
+}
+.slide.active { opacity: 1; transform: scale(1); pointer-events: auto; }
+
+/* ===== PROGRESS BAR ===== */
+.progress-bar {
+  position: fixed; top: 0; left: 0; height: 3px; z-index: 100;
+  background: #2563eb;
+  transition: width 0.5s ease;
+}
+
+/* ===== TYPOGRAPHY ===== */
+h1 { font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 900; line-height: 1.25; text-align: center; color: #1f2937; }
+h2 { font-size: clamp(1.55rem, 3.4vw, 2.5rem); font-weight: 700; line-height: 1.3; text-align: center; margin-bottom: 2.5vh; color: #1f2937; }
+h3 { font-size: clamp(1.1rem, 2.2vw, 1.6rem); font-weight: 500; line-height: 1.4; color: #1f2937; }
+p, li { font-size: clamp(0.95rem, 1.85vw, 1.25rem); line-height: 1.65; color: #1f2937; }
+
+/* ===== COLOR ACCENTS ===== */
+.primary { color: #2563eb; }
+.accent { color: #d97706; }
+.aux { color: #0891b2; }
+.warn { color: #dc2626; }
+.dim { color: #6b7280; }
+.dim2 { color: #9ca3af; }
+
+/* ===== CARD ===== */
+.card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 2.4vh 2.2vw;
+}
+.card.primary-border { border-color: #93c5fd; border-left: 4px solid #2563eb; }
+.card.accent-border { border-color: #fcd34d; border-left: 4px solid #d97706; }
+.card.aux-border { border-color: #67e8f9; border-left: 4px solid #0891b2; }
+.card.warn-border { border-color: #fca5a5; border-left: 4px solid #dc2626; }
+
+/* ===== BADGE ===== */
+.badge {
+  display: inline-block; padding: 0.3em 0.95em; border-radius: 6px;
+  font-size: clamp(0.78rem, 1.3vw, 0.95rem); font-weight: 500;
+  background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe;
+}
+.badge.accent-badge { background: #fffbeb; color: #d97706; border-color: #fde68a; }
+.badge.aux-badge { background: #ecfeff; color: #0891b2; border-color: #a5f3fc; }
+
+/* ===== SLIDE IMAGE ===== */
+.slide-img {
+  max-width: min(46vw, 380px); max-height: 32vh;
+  border-radius: 12px; margin: 1.5vh 0;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  object-fit: contain;
+  background: #f9fafb;
+}
+.slide-img.small { max-width: min(32vw, 260px); max-height: 22vh; }
+
+/* ===== TWO-COL HERO ===== */
+.hero-row {
+  display: grid; grid-template-columns: 1.05fr 0.95fr;
+  gap: 3vw; align-items: center; width: 100%; max-width: 1100px;
+}
+@media (max-width: 900px) {
+  .hero-row { grid-template-columns: 1fr; }
+}
+
+/* ===== TIMELINE ===== */
+.timeline { display: flex; flex-direction: column; gap: 1.1vh; width: 100%; max-width: 880px; }
+.timeline-item {
+  display: flex; align-items: center; gap: 1.2vw;
+  padding: 0.4vh 0;
+}
+.timeline-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; background: #2563eb; }
+.timeline-dot.current { background: #d97706; width: 16px; height: 16px; }
+.timeline-dot.done { background: #cbd5e1; }
+.timeline-content { font-size: clamp(0.85rem, 1.55vw, 1.1rem); }
+.timeline-date { color: #2563eb; font-weight: 600; min-width: 92px; display: inline-block; }
+.timeline-title { color: #1f2937; font-weight: 600; }
+.timeline-desc { color: #6b7280; margin-left: 0.5em; font-size: 0.92em; }
+.timeline-item.current .timeline-title { color: #d97706; font-weight: 700; }
+.timeline-item.current .timeline-date { color: #d97706; }
+
+/* ===== GRID LAYOUTS ===== */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2vw; width: 100%; max-width: 1000px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.8vw; width: 100%; max-width: 1050px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw; width: 100%; max-width: 1100px; }
+@media (max-width: 900px) {
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+}
+
+/* ===== LIST STYLES ===== */
+.bullet-list { list-style: none; display: flex; flex-direction: column; gap: 0.9vh; }
+.bullet-list li {
+  padding: 0.4vh 0 0.4vh 1.3em;
+  position: relative;
+  font-size: clamp(0.9rem, 1.55vw, 1.1rem);
+  color: #1f2937;
+}
+.bullet-list li::before {
+  content: '•'; position: absolute; left: 0.2em; color: #2563eb;
+  font-size: 1.2em; top: 0.05em;
+}
+.bullet-list.accent li::before { color: #d97706; }
+.bullet-list.aux li::before { color: #0891b2; }
+
+/* ===== QUOTE ===== */
+.quote {
+  font-style: italic; font-size: clamp(1rem, 2vw, 1.35rem);
+  border-left: 3px solid #d97706; padding-left: 1.5em;
+  color: #4b5563; max-width: 700px;
+}
+
+/* ===== KEY CARDS ===== */
+.key-cards { display: flex; gap: 1.5vw; flex-wrap: wrap; justify-content: center; max-width: 1050px; }
+.key-card {
+  flex: 1; min-width: 200px; max-width: 320px;
+  text-align: center; padding: 2.4vh 1.5vw;
+}
+.key-card .num {
+  display: inline-block; width: 2em; height: 2em; line-height: 2em;
+  border-radius: 50%; background: #eff6ff;
+  border: 1px solid #bfdbfe; color: #2563eb;
+  font-weight: 700; font-size: 1.1rem; margin-bottom: 1vh;
+}
+.key-card.accent .num { background: #fffbeb; border-color: #fde68a; color: #d97706; }
+.key-card.aux .num { background: #ecfeff; border-color: #a5f3fc; color: #0891b2; }
+.key-card.warn .num { background: #fef2f2; border-color: #fca5a5; color: #dc2626; }
+.key-card h3 { font-size: clamp(1rem, 1.9vw, 1.3rem); margin-bottom: 0.9vh; color: #1f2937; font-weight: 700; }
+.key-card p { font-size: clamp(0.83rem, 1.4vw, 1rem); color: #4b5563; line-height: 1.55; }
+
+/* ===== STATS ===== */
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2vw; width: 100%; max-width: 1100px; }
+@media (max-width: 900px) { .stats { grid-template-columns: 1fr 1fr; } }
+.stat {
+  padding: 2vh 1vw; text-align: center;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.stat-num { font-size: clamp(1.4rem, 3vw, 2rem); font-weight: 900; color: #2563eb; line-height: 1; margin-bottom: 0.6vh; }
+.stat-label { font-size: clamp(0.78rem, 1.3vw, 0.95rem); color: #4b5563; line-height: 1.4; }
+
+/* ===== TABLES ===== */
+.fancy-table {
+  width: 100%; max-width: 980px; border-collapse: separate; border-spacing: 0;
+  font-size: clamp(0.88rem, 1.55vw, 1.05rem);
+  border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
+}
+.fancy-table th, .fancy-table td { padding: 1.1vh 1vw; text-align: left; vertical-align: top; }
+.fancy-table th { color: #1f2937; font-weight: 700; background: #f3f4f6; border-bottom: 1px solid #e5e7eb; }
+.fancy-table td { background: #ffffff; border-top: 1px solid #f3f4f6; }
+.fancy-table tr:first-child td { border-top: 0; }
+.fancy-table tr td:first-child { color: #2563eb; font-weight: 600; }
+.fancy-table tr:hover td { background: #f9fafb; }
+
+/* ===== MINI GRID CARD ===== */
+.mini-card {
+  padding: 1.6vh 1.2vw;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+.mini-card b { display: block; color: #2563eb; font-size: clamp(0.92rem, 1.55vw, 1.1rem); margin-bottom: 0.5vh; font-weight: 700; }
+.mini-card span { display: block; color: #4b5563; font-size: clamp(0.78rem, 1.35vw, 0.98rem); line-height: 1.5; }
+
+/* ===== STEP CARD ===== */
+.step-card {
+  padding: 1.4vh 1vw;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  text-align: center;
+}
+.step-num {
+  display: inline-block; width: 1.8em; height: 1.8em; line-height: 1.8em;
+  border-radius: 50%; background: #ecfeff;
+  color: #0891b2; font-weight: 700; font-size: 1rem; margin-bottom: 0.6vh;
+}
+.step-card p { font-size: clamp(0.82rem, 1.4vw, 1rem); color: #4b5563; line-height: 1.45; }
+
+/* ===== HERO META ===== */
+.hero-meta {
+  display: grid; gap: 1.2vh;
+  font-size: clamp(0.9rem, 1.55vw, 1.1rem);
+}
+.hero-meta-row {
+  display: grid; grid-template-columns: 5em 1fr; gap: 1em; align-items: baseline;
+  padding-bottom: 1vh; border-bottom: 1px solid #e5e7eb;
+}
+.hero-meta-row:last-child { border-bottom: 0; }
+.hero-meta-row b { color: #2563eb; font-weight: 700; }
+.hero-meta-row span { color: #1f2937; }
+
+/* ===== DIVIDER ===== */
+.divider { width: 90px; height: 3px; margin: 1.6vh auto; background: #2563eb; border-radius: 2px; }
+
+/* ===== TAG ROW ===== */
+.tag-row { display: flex; gap: 0.7em; flex-wrap: wrap; justify-content: center; margin-top: 1.5vh; }
+
+/* ===== AUDIO CONTROL ===== */
+.audio-toggle {
+  position: fixed; top: 2vh; right: 3vw; z-index: 200;
+  background: #ffffff; border: 1px solid #e5e7eb;
+  border-radius: 10px; padding: 0.4em 0.8em;
+  color: #4b5563; font-size: 1.2rem; cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.audio-toggle:hover { background: #f3f4f6; border-color: #cbd5e1; }
+.audio-toggle:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* ===== NAVIGATION BAR ===== */
+.nav-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0.7rem 1.6rem;
+  background: rgba(255,255,255,0.96);
+  border-top: 1px solid #e5e7eb;
+  z-index: 100;
+}
+.nav-btn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #1f2937;
+  padding: 0.55rem 1.4rem;
+  border-radius: 0.5rem;
+  font-family: 'Noto Sans KR', 'Malgun Gothic', '맑은 고딕', sans-serif;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s, border-color 0.2s;
+  outline-offset: 3px;
+}
+.nav-btn:hover { background: #f3f4f6; border-color: #94a3b8; }
+.nav-btn:active { transform: scale(0.97); }
+.nav-btn:focus-visible { outline: 2px solid #2563eb; }
+.nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.nav-btn:disabled:hover { background: #ffffff; }
+.nav-counter { font-size: 0.92rem; color: #6b7280; font-variant-numeric: tabular-nums; }
+
+/* ===== SR ONLY ===== */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; white-space: nowrap; }
+
+/* ===== CONTENT WRAPPER ===== */
+.content-block { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1.4vh; }
+
+/* ===== HELPER STRONG ===== */
+.callout {
+  font-size: clamp(0.95rem, 1.7vw, 1.2rem); line-height: 1.55;
+  color: #1f2937;
+  background: #eff6ff;
+  border-left: 3px solid #2563eb;
+  padding: 1.2vh 1.4vw;
+  border-radius: 6px;
+  max-width: 880px;
+  text-align: left;
+}
+.callout.accent { background: #fffbeb; border-left-color: #d97706; }
+.callout.aux { background: #ecfeff; border-left-color: #0891b2; }
+
+/* ===== HALF SCREEN HERO IMAGE ===== */
+.hero-img-wrap {
+  display: flex; justify-content: center; align-items: center;
+}
+.hero-img-wrap img { width: 100%; max-width: 460px; border-radius: 12px; }
+
+/* ===== MOBILE (≤768px) ===== */
+@media (max-width: 768px) {
+  .slide {
+    padding: 7vh 4vw 11vh;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  h1, h2 { padding: 0 0.5em; }
+  h1 { font-size: clamp(1.7rem, 6.5vw, 2.4rem); }
+  h2 { font-size: clamp(1.35rem, 5.2vw, 1.9rem); margin-bottom: 2vh; }
+  h3 { font-size: clamp(1rem, 4.2vw, 1.35rem); }
+  p, li { font-size: clamp(0.92rem, 3.6vw, 1.08rem); line-height: 1.6; }
+
+  .hero-row { grid-template-columns: 1fr; gap: 2vh; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; gap: 1.4vh; }
+  .stats { grid-template-columns: 1fr 1fr !important; gap: 2vw; }
+  .key-cards { flex-direction: column; gap: 1.2vh; }
+  .key-card { max-width: 100%; min-width: 0; }
+
+  .card { padding: 2vh 4vw; }
+  .callout { padding: 1.4vh 4vw; max-width: 100%; }
+
+  .slide-img,
+  .slide-img.small {
+    max-width: 88vw !important;
+    max-height: 32vh !important;
+  }
+  .hero-img-wrap img { max-width: 88vw; }
+
+  .fancy-table { font-size: clamp(0.78rem, 2.9vw, 0.92rem); }
+  .fancy-table th, .fancy-table td {
+    padding: 0.8vh 1.6vw;
+    word-break: keep-all;
+  }
+
+  .timeline-date { min-width: 5em; font-size: 0.95em; }
+
+  .audio-toggle { top: 1vh; right: 2vw; font-size: 1rem; padding: 0.35em 0.6em; }
+
+  .nav-bar { padding: 0.6rem 1rem; }
+  .nav-btn {
+    padding: 0.7rem 1rem;
+    font-size: 0.92rem;
+    min-height: 44px;
+  }
+  .nav-counter { font-size: 0.85rem; }
+
+  /* Cover slide: text first, image after, both readable */
+  #slide-1 .hero-row > div:first-child { text-align: center; }
+  #slide-1 h1 { text-align: center !important; }
+}
+
+@media (max-width: 480px) {
+  .slide { padding: 4vh 3vw 11vh; }
+  .stats { grid-template-columns: 1fr 1fr !important; }
+  .card { padding: 1.8vh 3.5vw; }
+}
+
+/* ===== LANDSCAPE PHONES (short height) ===== */
+@media (max-height: 500px) and (max-width: 900px) {
+  .slide { padding: 4vh 4vw 9vh; justify-content: flex-start; overflow-y: auto; }
+  h2 { margin-bottom: 1.2vh; }
+}
+
+/* ===== CODE BLOCK (9월 회차 추가) ===== */
+.code-block {
+  width: 100%; max-width: 900px;
+  background: #f9fafb; border: 1px solid #e5e7eb; border-left: 4px solid #0891b2;
+  border-radius: 10px; padding: 1.6vh 1.4vw;
+  font-family: 'Consolas', 'D2Coding', 'Noto Sans KR', monospace;
+  font-size: clamp(0.76rem, 1.35vw, 0.98rem);
+  line-height: 1.6; color: #1f2937; text-align: left;
+  white-space: pre-wrap; overflow-y: auto; max-height: 46vh;
+}
+.file-chip {
+  display: inline-block; padding: 0.28em 0.85em; border-radius: 6px;
+  font-family: 'Consolas', 'D2Coding', 'Noto Sans KR', monospace;
+  font-size: clamp(0.76rem, 1.3vw, 0.95rem);
+  background: #f3f4f6; color: #1f2937; border: 1px solid #cbd5e1;
+}
+.tree {
+  font-family: 'Consolas', 'D2Coding', 'Noto Sans KR', monospace;
+  font-size: clamp(0.78rem, 1.4vw, 1rem); line-height: 1.75;
+  color: #1f2937; text-align: left; white-space: pre;
+}
+@media (max-width: 768px) {
+  .code-block { padding: 1.6vh 4vw; max-height: 40vh; }
+  .tree { font-size: clamp(0.72rem, 3vw, 0.9rem); }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Progress bar -->
+<div class="progress-bar" id="progressBar" role="progressbar" aria-label="프레젠테이션 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<!-- Audio toggle -->
+<button class="audio-toggle" id="audioToggle" aria-label="소리 켜기" aria-pressed="false" title="소리 켜기"><span aria-hidden="true" id="audioIcon">&#x1f507;</span></button>
+
+<!-- ============ SLIDES ============ -->
+<div class="slide-container">
+
+<!-- SLIDE 1: Cover -->
+<section class="slide" id="slide-1" data-sfx="magical-entrance" aria-label="슬라이드 1: 표지">
+  <div class="content-block">
+    <span class="badge accent-badge">AI 바이브 교학공 · 9월 회차</span>
+    <h1 style="margin-top:1.5vh;">
+      AI 에이전트를 위한<br><span class="primary">문서 관리</span>하기
+    </h1>
+    <div class="divider"></div>
+    <p class="dim" style="font-size:clamp(0.92rem,1.6vw,1.1rem); text-align:center;">
+      매번 다시 설명하지 않는 법
+    </p>
+    <div class="card" style="max-width:780px; width:100%; margin-top:2vh;">
+      <div class="hero-meta">
+        <div class="hero-meta-row"><b>일시</b><span>2026년 9월 2일(수) 15:30</span></div>
+        <div class="hero-meta-row"><b>장소</b><span>신명중학교 영어교과실(후관)</span></div>
+        <div class="hero-meta-row"><b>대상</b><span>AI 바이브 교학공 참여 교원</span></div>
+        <div class="hero-meta-row"><b>운영팀</b><span>김헌용 · 왕선희</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: Agenda -->
+<section class="slide" id="slide-2" data-sfx="scroll-unroll" aria-label="슬라이드 2: 오늘 다룰 세 갈래">
+  <h2>오늘 다룰 <span class="accent">세 갈래</span></h2>
+  <div class="grid-3" style="max-width:1080px;">
+    <div class="card primary-border">
+      <span class="badge" style="margin-bottom:1.2vh;">1부</span>
+      <h3 class="primary" style="font-size:clamp(1.1rem,2vw,1.45rem); font-weight:700; margin:1vh 0;">나만의 지침 파일 만들기</h3>
+      <ul class="bullet-list" style="font-size:clamp(0.86rem,1.5vw,1.04rem);">
+        <li>지침 파일이 무엇인가</li>
+        <li>방법 1. 나를 알려주기</li>
+        <li>방법 2. 스스로 파악하게 하기</li>
+        <li>실제 파일 열어 보기</li>
+      </ul>
+    </div>
+    <div class="card aux-border">
+      <span class="badge aux-badge" style="margin-bottom:1.2vh;">2부</span>
+      <h3 class="aux" style="font-size:clamp(1.1rem,2vw,1.45rem); font-weight:700; margin:1vh 0;">자주 하는 작업 스킬로 만들기</h3>
+      <ul class="bullet-list aux" style="font-size:clamp(0.86rem,1.5vw,1.04rem);">
+        <li>스킬이 무엇인가</li>
+        <li>제가 쓰는 스킬 열세 가지</li>
+        <li>스킬 하나 뜯어보기</li>
+        <li>만드는 법</li>
+      </ul>
+    </div>
+    <div class="card accent-border">
+      <span class="badge accent-badge" style="margin-bottom:1.2vh;">3부</span>
+      <h3 class="accent" style="font-size:clamp(1.1rem,2vw,1.45rem); font-weight:700; margin:1vh 0;">사례 나누기</h3>
+      <ul class="bullet-list accent" style="font-size:clamp(0.86rem,1.5vw,1.04rem);">
+        <li>1학기 이후 만드신 것</li>
+        <li>방학 중 시도해 보신 것</li>
+        <li>하다가 막힌 것</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 3: 문제 제기 -->
+<section class="slide" id="slide-3" data-sfx="scroll-unroll" aria-label="슬라이드 3: 이런 적 없으신가요">
+  <h2>이런 적 <span class="accent">없으신가요</span></h2>
+  <div class="content-block" style="max-width:900px;">
+    <div class="quote" style="max-width:860px;">
+      저는 1학년 영어를 맡고 있고요, 상담복지부에서 희망교실 업무를 하고 있어요.
+      학생 이름은 넣지 말아 주시고, 나이스에 붙여 넣을 거라 명사형으로 끝내 주세요.
+    </div>
+    <p class="dim" style="text-align:center; margin-top:1.5vh;">그리고 다음 날, 새 대화창에서 또</p>
+    <div class="quote" style="max-width:860px;">
+      저는 1학년 영어를 맡고 있고요, 상담복지부에서 희망교실 업무를 하고 있어요...
+    </div>
+    <p class="callout point accent" style="margin-top:2vh;">
+      대화창을 새로 열 때마다 AI는 나를 <b>처음 만납니다</b>.
+      기억하지 못해서가 아니라, 기억할 자리를 우리가 아직 만들어 주지 않았기 때문입니다.
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 4: 1학기와 무엇이 다른가 -->
+<section class="slide" id="slide-4" data-sfx="slide-transition" aria-label="슬라이드 4: 1학기와 무엇이 다른가">
+  <h2>1학기와 <span class="accent">무엇이 다른가</span></h2>
+  <div class="grid-2" style="max-width:980px;">
+    <div class="card" style="border-left:4px solid #cbd5e1;">
+      <span class="badge" style="background:#f3f4f6; color:#6b7280; border-color:#e5e7eb; margin-bottom:1.2vh;">3월 ~ 6월</span>
+      <h3 style="font-size:clamp(1.15rem,2.1vw,1.5rem); font-weight:700; margin:1vh 0;">무엇을 만들까</h3>
+      <ul class="bullet-list" style="font-size:clamp(0.88rem,1.5vw,1.06rem);">
+        <li>학습용 게임 앱</li>
+        <li>수행평가 보조자료</li>
+        <li>연수용 발표 슬라이드</li>
+        <li>깃허브로 배포하기</li>
+      </ul>
+    </div>
+    <div class="card primary-border">
+      <span class="badge" style="margin-bottom:1.2vh;">오늘부터</span>
+      <h3 class="primary" style="font-size:clamp(1.15rem,2.1vw,1.5rem); font-weight:700; margin:1vh 0;">AI가 나를 알게 하기</h3>
+      <ul class="bullet-list" style="font-size:clamp(0.88rem,1.5vw,1.06rem);">
+        <li>내 업무를 파일로 남기기</li>
+        <li>내 작업 방식을 파일로 남기기</li>
+        <li>매번 설명하지 않기</li>
+        <li>같은 삽질 두 번 하지 않기</li>
+      </ul>
+    </div>
+  </div>
+  <p class="callout point" style="margin-top:2vh;">
+    도구를 <b>배우는</b> 단계에서 도구를 <b>길들이는</b> 단계로 넘어갑니다.
+  </p>
+</section>
+
+<!-- SLIDE 5: 해법은 파일 두 개 -->
+<section class="slide" id="slide-5" data-sfx="spell-cast" aria-label="슬라이드 5: 오늘 만들 파일 두 가지">
+  <h2>오늘 만들 파일 <span class="accent">두 가지</span></h2>
+  <div class="grid-2" style="max-width:1000px;">
+    <div class="card primary-border">
+      <span class="file-chip" style="margin-bottom:1.4vh;">CLAUDE.md</span>
+      <h3 class="primary" style="font-size:clamp(1.15rem,2.1vw,1.5rem); font-weight:700; margin:1.2vh 0;">지침 파일</h3>
+      <p style="font-size:clamp(0.9rem,1.55vw,1.1rem);">
+        <b>늘 참인 것</b>을 적습니다. 내가 누구이고, 무엇을 맡고 있고, 폴더가 어떻게 생겼고,
+        답변할 때 무엇을 지켜야 하는지.
+      </p>
+      <p class="dim" style="font-size:clamp(0.84rem,1.4vw,1rem); margin-top:1.2vh;">
+        폴더를 열면 자동으로 읽힙니다.
+      </p>
+    </div>
+    <div class="card aux-border">
+      <span class="file-chip" style="margin-bottom:1.4vh;">SKILL.md</span>
+      <h3 class="aux" style="font-size:clamp(1.15rem,2.1vw,1.5rem); font-weight:700; margin:1.2vh 0;">스킬</h3>
+      <p style="font-size:clamp(0.9rem,1.55vw,1.1rem);">
+        <b>특정 작업의 절차</b>를 적습니다. 고사 문항을 어떻게 내는지,
+        쿨메시지를 어떤 골격으로 쓰는지, 회의 자료를 어디에 어떻게 보관하는지.
+      </p>
+      <p class="dim" style="font-size:clamp(0.84rem,1.4vw,1rem); margin-top:1.2vh;">
+        그 일을 시킬 때만 켜집니다.
+      </p>
+    </div>
+  </div>
+  <p class="callout point" style="margin-top:2vh;">둘 다 <b>메모장으로 만드는 글 파일</b>입니다. 프로그램을 설치하는 것이 아닙니다.</p>
+</section>
+
+<!-- SLIDE 6: 1부 시작, 지침 파일이란 -->
+<section class="slide" id="slide-6" data-sfx="scroll-unroll" aria-label="슬라이드 6: 1부, 지침 파일이 무엇인가">
+  <span class="badge">1부</span>
+  <h2 style="margin-top:1.5vh;">지침 파일이 <span class="accent">무엇인가</span></h2>
+  <div class="grid-2" style="max-width:1000px;">
+    <div class="mini-card">
+      <b>어디에 두나</b>
+      <span>작업 폴더 맨 위(루트)에 둡니다. 하위 폴더가 아니라 제일 바깥입니다.</span>
+    </div>
+    <div class="mini-card">
+      <b>이름이 정해져 있나</b>
+      <span>네. 대문자로 <b>CLAUDE.md</b>입니다. 이 이름이어야 자동으로 읽힙니다.</span>
+    </div>
+    <div class="mini-card">
+      <b>언제 읽히나</b>
+      <span>그 폴더에서 대화를 시작할 때마다. 첨부하지 않아도, 말하지 않아도 읽습니다.</span>
+    </div>
+    <div class="mini-card">
+      <b>어떻게 만드나</b>
+      <span>메모장으로 만듭니다. 마크다운이라는 형식이지만 그냥 글로 써도 됩니다.</span>
+    </div>
+  </div>
+  <p class="callout point" style="margin-top:2vh;">
+    쉽게 말해 <b>그 폴더에 붙여 두는 안내문</b>입니다. 사람 대신 AI가 읽는 안내문입니다.
+  </p>
+</section>
+
+<!-- SLIDE 7: 워크스페이스 정하기 -->
+<section class="slide" id="slide-7" data-sfx="slide-transition" aria-label="슬라이드 7: 먼저 워크스페이스를 정한다">
+  <h2>먼저 <span class="accent">워크스페이스</span>를 정한다</h2>
+  <div class="grid-2" style="max-width:1020px; align-items:start;">
+    <div class="card">
+      <div class="tree">문서\
+└─ 학교 업무\
+   ├─ CLAUDE.md
+   ├─ 수업\
+   ├─ 업무\
+   ├─ 공문\
+   └─ 평가\</div>
+    </div>
+    <div class="card primary-border">
+      <ul class="bullet-list" style="font-size:clamp(0.88rem,1.5vw,1.06rem);">
+        <li>바탕화면 말고 <b>문서 폴더</b>에 (프로젝트는 계속 늘어남)</li>
+        <li>하위 폴더 이름은 <b>내가 알아볼 수 있게</b> (AI도 그 이름으로 판단)</li>
+        <li>지침 파일은 <b>학교 업무 폴더 바로 밑</b>에 한 개</li>
+        <li>하위 폴더마다 따로 두는 것은 나중에</li>
+      </ul>
+    </div>
+  </div>
+  <p class="callout point" style="margin-top:2vh;">폴더를 정하는 일이 곧 <b>AI의 작업 범위를 정하는 일</b>입니다.</p>
+</section>
+
+<!-- SLIDE 8: 방법 1 -->
+<section class="slide" id="slide-8" data-sfx="spell-cast" aria-label="슬라이드 8: 방법 1, 나를 알려주기">
+  <h2>방법 1. <span class="accent">나를 알려주기</span></h2>
+  <p class="dim" style="text-align:center; margin-bottom:1.5vh;">직접 쓰지 말고 인터뷰를 시킵니다. 이 프롬프트를 그대로 붙여 넣으세요.</p>
+  <div class="code-block">내 학교 업무 워크스페이스에 CLAUDE.md를 만들려고 해.
+
+나를 인터뷰하면서 하나씩 물어봐줘.
+
+아래 내용은 반드시 확인해야 해.
+
+담당 교과와 학년이 무엇인지,
+담당 업무가 무엇인지
+담임 또는 비담임인지,
+수업에서 특별히 신경쓰는 부분이 무엇인지,
+업무처리에서 특별히 신경쓰는 부분이 무엇인지,
+Claude가 유의해야 할 것이 무엇인지.
+
+질문을 지나치게 세분화할 필요는 없어. 하지만 내 답변에 따라 필요한 질문이 있다면 추가로 물어봐줘.
+
+인터뷰 완료 후에 텍스트 파일로 저장해 줘. 지나치게 길지 않고 명료하게 작성해 줘.</div>
+  <p class="callout point aux" style="margin-top:1.6vh;">빈 화면 앞에서 고민하지 마시고 <b>질문에 답만 하시면</b> 됩니다. 15분이면 끝납니다.</p>
+</section>
+
+<!-- SLIDE 9: 방법 1 실물 -->
+<section class="slide" id="slide-9" data-sfx="slide-transition" aria-label="슬라이드 9: 제 파일은 이렇게 생겼습니다">
+  <h2>제 파일은 <span class="accent">이렇게</span> 생겼습니다</h2>
+  <div class="content-block" style="max-width:1000px;">
+    <span class="file-chip">학교 업무용 AI 지침(김헌용).txt</span>
+    <div class="grid-2" style="max-width:1000px; align-items:start; margin-top:1vh;">
+      <div class="card">
+        <ul class="bullet-list" style="font-size:clamp(0.88rem,1.5vw,1.06rem);">
+          <li><b>1. 약력</b>: 언제부터 무엇을 가르쳐 왔는지</li>
+          <li><b>2. 교직 생활</b>: 담당 교과, 부서, 업무, 동아리, 수업에서 지향하는 것</li>
+          <li><b>3. 장애 인식 개선 활동</b></li>
+          <li><b>4. 어시스턴트 지침</b>: 답변할 때 지킬 것</li>
+        </ul>
+      </div>
+      <div class="stats" style="grid-template-columns:1fr; max-width:100%;">
+        <div class="stat">
+          <div class="stat-num">3.4 KB</div>
+          <div class="stat-label">A4 한 장 반 분량</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">4개</div>
+          <div class="stat-label">번호 붙은 항목이 전부</div>
+        </div>
+      </div>
+    </div>
+    <p class="callout point accent" style="margin-top:1.6vh;">
+      마지막 줄은 이렇게 끝납니다. <b>&ldquo;사용자를 헌용 쌤으로 지칭한다.&rdquo;</b>
+      이런 사소한 한 줄이 매 대화의 첫인상을 바꿉니다.
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 10: 방법 2 -->
+<section class="slide" id="slide-10" data-sfx="spell-cast" aria-label="슬라이드 10: 방법 2, 스스로 파악하게 하기">
+  <h2>방법 2. <span class="accent">스스로 파악하게</span> 하기</h2>
+  <div class="grid-3" style="max-width:1050px;">
+    <div class="step-card">
+      <span class="step-num">1</span>
+      <p><b>폴더를 먼저 정리합니다</b><br>흩어진 파일을 수업·업무·공문으로 묶습니다.</p>
+    </div>
+    <div class="step-card">
+      <span class="step-num">2</span>
+      <p><b>그 폴더에서 대화를 엽니다</b><br>클로드 데스크톱 앱 코드 탭에서 폴더를 지정합니다.</p>
+    </div>
+    <div class="step-card">
+      <span class="step-num">3</span>
+      <p><b>훑어보라고 시킵니다</b><br>폴더를 읽고 지침 파일 초안을 직접 써 줍니다.</p>
+    </div>
+  </div>
+  <p class="callout point aux" style="margin-top:2vh;">
+    코드 탭에서 <b>/init</b> 이라고 치면 이 작업을 알아서 합니다.
+    폴더가 이미 정돈되어 있다면 이 방법만으로도 충분합니다.
+  </p>
+</section>
+
+<!-- SLIDE 11: 무엇을 고를까 -->
+<section class="slide" id="slide-11" data-sfx="slide-transition" aria-label="슬라이드 11: 두 방법은 배타적이지 않다">
+  <h2>두 방법은 <span class="accent">배타적이지 않습니다</span></h2>
+  <table class="fancy-table">
+    <thead>
+      <tr><th>내 상황</th><th>추천</th><th>이유</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>폴더가 이미 잘 정돈되어 있다</td>
+        <td>방법 2</td>
+        <td>폴더 구조 자체가 이미 설명입니다. 읽게만 하면 됩니다.</td>
+      </tr>
+      <tr>
+        <td>파일이 아직 여기저기 흩어져 있다</td>
+        <td>방법 1</td>
+        <td>정리보다 소개가 빠릅니다. 인터뷰 15분이면 끝납니다.</td>
+      </tr>
+      <tr>
+        <td>둘 다 해당한다</td>
+        <td>1 &rarr; 2</td>
+        <td>프로필로 시작해서, 폴더를 정리한 뒤 보강합니다.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="callout point" style="margin-top:2vh;">
+    저는 두 방법을 합쳐서 쓰고 있습니다. 프로필은 제가 쓰고, 폴더 구조와 교육과정은 클로드가 읽어서 채웠습니다.
+  </p>
+</section>
+
+<!-- SLIDE 12: 제 지침 파일 -->
+<section class="slide" id="slide-12" data-sfx="slide-transition" aria-label="슬라이드 12: 지금 제 지침 파일">
+  <h2>지금 <span class="accent">제 지침 파일</span></h2>
+  <div class="content-block" style="max-width:1020px;">
+    <span class="file-chip">신명중김헌용 학교 계정 업무 공유 폴더\CLAUDE.md</span>
+    <div class="grid-2" style="max-width:1020px; align-items:start; margin-top:1vh;">
+      <div class="card">
+        <ul class="bullet-list" style="font-size:clamp(0.85rem,1.45vw,1.02rem);">
+          <li>프로젝트 개요, 교사 프로필</li>
+          <li>폴더 구조</li>
+          <li>1학년 교육과정 및 평가계획</li>
+          <li>동아리 운영</li>
+          <li>수업 자료 제작 패턴</li>
+          <li>프로젝트 스킬 열세 가지</li>
+          <li>업무 지원 지침</li>
+        </ul>
+      </div>
+      <div class="stats" style="grid-template-columns:1fr; max-width:100%;">
+        <div class="stat">
+          <div class="stat-num">47 KB</div>
+          <div class="stat-label">3.4 KB로 시작해서 여기까지</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">5개월</div>
+          <div class="stat-label">3월부터 조금씩 쌓인 결과</div>
+        </div>
+      </div>
+    </div>
+    <p class="callout point accent" style="margin-top:1.6vh;">
+      처음부터 이랬던 것이 아닙니다. 3월에는 프로필 몇 줄이 전부였습니다.
+      <b>오늘 만드실 파일도 한 쪽이면 충분합니다.</b>
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 13: 2부 시작, 스킬이란 -->
+<section class="slide" id="slide-13" data-sfx="scroll-unroll" aria-label="슬라이드 13: 2부, 스킬이 무엇인가">
+  <span class="badge aux-badge">2부</span>
+  <h2 style="margin-top:1.5vh;">스킬이 <span class="accent">무엇인가</span></h2>
+  <div class="content-block" style="max-width:960px;">
+    <p style="text-align:center;">
+      3월에 나눠 드린 기안문 작성, 품의서 작성, 공문 메신저 변환 같은 것들 기억하시죠.
+      그것이 스킬입니다. 오늘은 <b>남이 만든 스킬을 받아 쓰는 단계</b>에서
+      <b>내 스킬을 만드는 단계</b>로 갑니다.
+    </p>
+    <div class="grid-2" style="max-width:960px; margin-top:1.5vh;">
+      <div class="card primary-border">
+        <h3 class="primary" style="font-size:clamp(1.05rem,1.95vw,1.35rem); font-weight:700; margin-bottom:1vh;">지침 파일은</h3>
+        <p style="font-size:clamp(0.9rem,1.55vw,1.08rem);">나는 <b>누구인가</b>를 말합니다. 언제나 참인 것.</p>
+      </div>
+      <div class="card aux-border">
+        <h3 class="aux" style="font-size:clamp(1.05rem,1.95vw,1.35rem); font-weight:700; margin-bottom:1vh;">스킬은</h3>
+        <p style="font-size:clamp(0.9rem,1.55vw,1.08rem);">이 일은 <b>이렇게 한다</b>를 말합니다. 그 일을 할 때만 필요한 것.</p>
+      </div>
+    </div>
+    <p class="callout point aux" style="margin-top:1.6vh;">
+      스킬은 결국 <b>반복 업무의 설명서</b>입니다. 매번 다시 알려 주는 대신 한 번 적어 두는 것입니다.
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 14: 제 스킬 13종 -->
+<section class="slide" id="slide-14" data-sfx="slide-transition" aria-label="슬라이드 14: 제가 쓰는 스킬 열세 가지">
+  <h2>제가 쓰는 스킬 <span class="accent">열세 가지</span></h2>
+  <div class="grid-4" style="max-width:1120px;">
+    <div class="mini-card">
+      <b>수업</b>
+      <span>수업 흐름 정리<br>미니게임 제작<br>오디오 번들링</span>
+    </div>
+    <div class="mini-card">
+      <b>평가</b>
+      <span>고사 문항 출제<br>수행평가 채점 보조<br>과세특 작성</span>
+    </div>
+    <div class="mini-card">
+      <b>행정</b>
+      <span>쿨메시지 작성<br>교직원회의 자료 정리<br>교데통 제출<br>나이스 자동화<br>K-에듀파인 자동화</span>
+    </div>
+    <div class="mini-card">
+      <b>도구</b>
+      <span>한글 문서 편집<br>플랭스쿨 활용</span>
+    </div>
+  </div>
+  <p class="callout point" style="margin-top:2vh;">
+    한꺼번에 만든 것이 아닙니다. 그 업무를 처음 하면서 한 개씩 늘어났습니다.
+    <b>고사 출제 스킬은 1학기 기말고사를 내면서 생겼습니다.</b>
+  </p>
+</section>
+
+<!-- SLIDE 15: 스킬 하나 뜯어보기 -->
+<section class="slide" id="slide-15" data-sfx="spell-cast" aria-label="슬라이드 15: 스킬 하나 뜯어보기">
+  <h2>스킬 하나 <span class="accent">뜯어보기</span></h2>
+  <div class="content-block" style="max-width:1000px;">
+    <span class="file-chip">쿨메시지-작성\SKILL.md</span>
+    <div class="code-block" style="max-height:38vh; margin-top:1vh;">이름: 쿨메시지-작성
+
+언제 켜지나:
+  "쿨메시지 써 줘", "선생님들께 안내 메시지 만들어 줘",
+  "이 공문 메신저로 보낼 문구", "담임 선생님들께 안내"
+
+무엇을 하나:
+  공문을 요약하는 게 아니라, 받는 사람이 30초 안에
+  "내가 무엇을 언제까지 하면 되는지" 알게 만드는 것이 목적이다.
+
+지킬 것:
+  제목, 인사, 요청 문장, 맺음말 골격을 유지한다.
+  날짜에는 요일을 병기한다.
+  구분선과 마크다운 기호는 쓰지 않는다.</div>
+    <p class="callout point aux" style="margin-top:1.4vh;">
+      특별한 문법이 아닙니다. <b>그냥 한국어로 쓴 설명서</b>입니다.
+      제 실제 발신 메시지를 예시로 몇 개 붙여 두었더니 톤까지 따라옵니다.
+    </p>
+  </div>
+</section>
+
+<!-- SLIDE 16: 스킬 만드는 법 -->
+<section class="slide" id="slide-16" data-sfx="spell-cast" aria-label="슬라이드 16: 스킬은 짓는 것이 아니라 시키는 것">
+  <h2>짓지 마시고 <span class="accent">시키세요</span></h2>
+  <div class="grid-3" style="max-width:1050px;">
+    <div class="step-card">
+      <span class="step-num">1</span>
+      <p><b>그 일을 한 번 끝까지 합니다</b><br>클로드와 주고받으며 결과물을 완성합니다.</p>
+    </div>
+    <div class="step-card">
+      <span class="step-num">2</span>
+      <p><b>그 자리에서 부탁합니다</b><br>&ldquo;방금 한 작업을 스킬로 만들어 줘&rdquo;</p>
+    </div>
+    <div class="step-card">
+      <span class="step-num">3</span>
+      <p><b>다음에 같은 일이 오면</b><br>같은 삽질을 다시 하지 않습니다.</p>
+    </div>
+  </div>
+  <p class="callout point" style="margin-top:2vh;">
+    처음부터 완벽할 필요가 없습니다. 쓰다가 아쉬운 점이 나오면
+    <b>&ldquo;이 부분은 앞으로 이렇게 해&rdquo;</b>라고 고쳐 두면 됩니다. 스킬은 자라는 파일입니다.
+  </p>
+</section>
+
+<!-- SLIDE 17: 3부 사례 나누기 -->
+<section class="slide" id="slide-17" data-sfx="scroll-unroll" aria-label="슬라이드 17: 3부, 사례 나누기">
+  <span class="badge accent-badge">3부</span>
+  <h2 style="margin-top:1.5vh;">사례 <span class="accent">나누기</span></h2>
+  <div class="key-cards">
+    <div class="card key-card">
+      <span class="num">1</span>
+      <h3>만드신 것</h3>
+      <p>1학기 교학공 이후에 클로드로 만들어 보신 자료나 앱</p>
+    </div>
+    <div class="card key-card accent">
+      <span class="num">2</span>
+      <h3>시도해 보신 것</h3>
+      <p>방학 중에 혼자 해 보신 것. 업무든 수업이든 사적인 것이든</p>
+    </div>
+    <div class="card key-card warn">
+      <span class="num">3</span>
+      <h3>막혔던 것</h3>
+      <p>하다가 포기한 것. 이쪽이 오히려 더 배울 거리가 많습니다</p>
+    </div>
+  </div>
+  <p class="callout point accent" style="margin-top:2vh;">
+    준비하실 자료는 없습니다. 말씀만 해 주시면 됩니다.
+  </p>
+</section>
+
+<!-- SLIDE 18: 마무리 -->
+<section class="slide" id="slide-18" data-sfx="fanfare" aria-label="슬라이드 18: 오늘 정리와 다음 모임">
+  <h2>오늘 <span class="accent">정리</span></h2>
+  <div class="content-block" style="max-width:960px;">
+    <div class="card primary-border" style="width:100%;">
+      <ul class="bullet-list" style="font-size:clamp(0.92rem,1.6vw,1.12rem);">
+        <li>작업 폴더 맨 위에 <b>CLAUDE.md</b> 한 개</li>
+        <li>만드는 법 두 가지: <b>나를 인터뷰시키기</b>, <b>폴더를 읽게 하기</b></li>
+        <li>반복 업무는 <b>스킬</b>로. 짓지 말고 시키기</li>
+        <li>둘 다 한 쪽에서 시작해 <b>학기 내내 성장</b></li>
+      </ul>
+    </div>
+    <div class="divider"></div>
+    <p style="text-align:center; font-size:clamp(1rem,1.8vw,1.25rem);">
+      <b class="accent">다음 모임</b> &nbsp; 10월 26일(월) 15:30 &nbsp; 수업 나눔회
+    </p>
+    <p class="callout point" style="margin-top:1.4vh;">오늘 만든 파일 한 개가 <b>남은 한 학기의 모든 대화</b>를 바꿉니다.</p>
+  </div>
+</section>
+
+</div><!-- /slide-container -->
+
+<!-- Navigation bar -->
+<nav class="nav-bar" aria-label="슬라이드 내비게이션">
+  <button class="nav-btn" id="prevBtn"><span aria-hidden="true">&#9664;</span> 이전</button>
+  <span class="nav-counter" id="slideCounter">1 / 18</span>
+  <button class="nav-btn" id="nextBtn">다음 <span aria-hidden="true">&#9654;</span></button>
+</nav>
+
+<!-- Screen reader announcer -->
+<div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
+
+<!-- ============ AUDIO ELEMENTS ============ -->
+<div id="audio-pool" style="display:none;"></div>
+
+<!-- Audio data must load BEFORE main script so window.__SFX__ / __TTS__ are defined -->
+<script src="_audio_data.js"></script>
+
+<script>
+// ===== CONFIGURATION =====
+const TOTAL_SLIDES = 18;
+let currentSlide = -1;
+let audioEnabled = false;
+let currentAudio = null;
+
+// ===== DOM REFS =====
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const counter = document.getElementById('slideCounter');
+const announcer = document.getElementById('announcer');
+const progressBarEl = document.getElementById('progressBar');
+const allSlides = document.querySelectorAll('.slide');
+
+// ===== AUDIO DATA =====
+const SFX = window.__SFX__ || {};
+const TTS = window.__TTS__ || {};
+
+// ===== AUDIO FUNCTIONS =====
+function stopCurrentAudio() {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio.currentTime = 0;
+    currentAudio = null;
+  }
+}
+
+function playSFX(name) {
+  if (!audioEnabled || !SFX[name]) return;
+  try {
+    var audio = new Audio(SFX[name]);
+    audio.volume = 0.35;
+    audio.play().catch(function(){});
+  } catch (e) {}
+}
+
+function playTTS(slideNum) {
+  if (!audioEnabled || !TTS[slideNum]) return;
+  stopCurrentAudio();
+  try {
+    currentAudio = new Audio(TTS[slideNum]);
+    currentAudio.volume = 0.85;
+    currentAudio.play().catch(function(){});
+  } catch (e) {}
+}
+
+// ===== SLIDE NAVIGATION =====
+function goTo(index, direction) {
+  if (index < 0 || index >= TOTAL_SLIDES || index === currentSlide) return;
+
+  stopCurrentAudio();
+
+  if (document.activeElement && document.activeElement !== document.body) {
+    try { document.activeElement.blur(); } catch (e) {}
+  }
+
+  if (currentSlide >= 0) {
+    var oldSlide = allSlides[currentSlide];
+    oldSlide.classList.remove('active');
+    oldSlide.setAttribute('inert', '');
+    oldSlide.setAttribute('aria-hidden', 'true');
+  }
+
+  currentSlide = index;
+  var newSlide = allSlides[currentSlide];
+
+  newSlide.classList.add('active');
+  newSlide.setAttribute('aria-hidden', 'false');
+  newSlide.removeAttribute('inert');
+  newSlide.scrollTop = 0;
+
+  var heading = newSlide.querySelector('h1, h2');
+  if (heading) {
+    heading.setAttribute('tabindex', '-1');
+    setTimeout(function() { heading.focus(); }, 100);
+  }
+
+  updateUI();
+
+  var sfxName = newSlide.getAttribute('data-sfx');
+  if (sfxName) playSFX(sfxName);
+
+  setTimeout(function() { playTTS(currentSlide + 1); }, 700);
+}
+
+function goNext() { if (currentSlide < TOTAL_SLIDES - 1) goTo(currentSlide + 1, 'next'); }
+function goPrev() { if (currentSlide > 0) goTo(currentSlide - 1, 'prev'); }
+
+function updateUI() {
+  counter.textContent = (currentSlide + 1) + ' / ' + TOTAL_SLIDES;
+  var slideEl = allSlides[currentSlide];
+  var label = slideEl.getAttribute('aria-label') || ('슬라이드 ' + (currentSlide + 1));
+  announcer.textContent = label;
+
+  var pct = Math.round(((currentSlide + 1) / TOTAL_SLIDES) * 100);
+  progressBarEl.style.width = pct + '%';
+  progressBarEl.setAttribute('aria-valuenow', pct);
+
+  prevBtn.disabled = currentSlide === 0;
+  nextBtn.disabled = currentSlide === TOTAL_SLIDES - 1;
+}
+
+// ===== BUTTON HANDLERS =====
+prevBtn.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); goPrev(); });
+nextBtn.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); goNext(); });
+prevBtn.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); goPrev(); }
+});
+nextBtn.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); goNext(); }
+});
+
+// ===== KEYBOARD NAVIGATION =====
+document.addEventListener('keydown', function(e) {
+  var tag = document.activeElement ? document.activeElement.tagName : '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (tag === 'A') return;
+
+  switch (e.key) {
+    case 'ArrowRight': e.preventDefault(); goNext(); break;
+    case 'ArrowLeft': e.preventDefault(); goPrev(); break;
+    case 'Enter': e.preventDefault(); goNext(); break;
+    case 'Backspace': e.preventDefault(); goPrev(); break;
+    case ' ':
+      if (tag !== 'BUTTON') { e.preventDefault(); goNext(); }
+      break;
+    case 'Home': e.preventDefault(); goTo(0, 'next'); break;
+    case 'End': e.preventDefault(); goTo(TOTAL_SLIDES - 1, 'next'); break;
+  }
+});
+
+// ===== TOUCH SWIPE NAVIGATION =====
+var touchStartX = 0, touchStartY = 0, touchStartT = 0;
+document.addEventListener('touchstart', function(e) {
+  if (e.touches.length !== 1) return;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  touchStartT = Date.now();
+}, { passive: true });
+document.addEventListener('touchend', function(e) {
+  if (e.changedTouches.length !== 1) return;
+  var dx = e.changedTouches[0].clientX - touchStartX;
+  var dy = e.changedTouches[0].clientY - touchStartY;
+  var dt = Date.now() - touchStartT;
+  // Horizontal swipe: ≥60px, mostly horizontal, ≤600ms
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && dt < 600) {
+    if (dx < 0) goNext(); else goPrev();
+  }
+}, { passive: true });
+
+// ===== AUDIO TOGGLE =====
+document.getElementById('audioToggle').addEventListener('click', function() {
+  audioEnabled = !audioEnabled;
+  document.getElementById('audioIcon').innerHTML = audioEnabled ? '&#x1f50a;' : '&#x1f507;';
+  this.setAttribute('aria-pressed', audioEnabled ? 'true' : 'false');
+  var label = audioEnabled ? '소리 끄기' : '소리 켜기';
+  this.setAttribute('aria-label', label);
+  this.setAttribute('title', label);
+  if (!audioEnabled) stopCurrentAudio();
+});
+document.getElementById('audioToggle').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.click(); }
+});
+
+// ===== INIT =====
+allSlides.forEach(function(s) {
+  s.setAttribute('aria-hidden', 'true');
+  s.setAttribute('inert', '');
+});
+
+var requestedSlide = Number(new URLSearchParams(window.location.search).get('slide'));
+var startIndex = Number.isFinite(requestedSlide) && requestedSlide >= 1
+  ? Math.min(Math.max(Math.floor(requestedSlide), 1), TOTAL_SLIDES) - 1
+  : 0;
+goTo(startIndex, 'next');
+</script>
+
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "expect": 18,
+  "no_point": [2],
+  "decided": {
+    "external-resource": "디자인이 Noto Sans KR 위에 서 있다. 회선이 막혀도 폰트 스택의 Malgun Gothic으로 떨어지므로 레이아웃은 유지된다. 한글 웨이트 4종을 로컬 임베드하면 수 MB가 늘어 배포가 무거워진다.",
+    "label-override": "소리 토글의 보이는 내용은 aria-hidden 스팬 안의 이모지뿐이라 실제로 덮는 시각 텍스트가 없다. 아이콘 버튼이므로 aria-label이 유일한 접근 가능한 이름이다."
+  }
+}
